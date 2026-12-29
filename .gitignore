@@ -32,3 +32,15 @@ deps/*.jar
 
 # Personal scratch notes, not part of the project
 todolist.txt
+
+# Working notes stay off GitHub
+/PLAN.md
+/ARCHITECTURE.md
+*_PLAN.md
+/docs/PLAN.md
+/docs/dev/
+/docs/curseforge/SCREENSHOTS.md
+/docs/curseforge/PHOTOS.md
+/reddit-post.md
+/discord-teaser.md
+__pycache__/
