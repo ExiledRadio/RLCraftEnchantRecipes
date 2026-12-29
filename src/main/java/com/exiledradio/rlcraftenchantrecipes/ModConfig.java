@@ -24,8 +24,12 @@ public class ModConfig {
     public static boolean CONSUME_XP_BOOK_ON_CRAFT = false;
     public static String DIFFICULTY_MODE = "normal";
     public static boolean ENABLE_DRAGON_HEAD_UPGRADE = true;
-    public static String PACK_MODE = "dregora";
+    public static String PACK_MODE = "auto";
     public static String[] DISABLED_RECIPES = new String[0];
+
+    // Bump when a new one-time config migration is added, and handle it in
+    // loadConfig(). 1 = PACK_MODE handed back to "auto" for auto-detection.
+    private static final int PACK_MODE_AUTO_MIGRATION = 1;
 
     public static void init(File configFile) {
         if (config == null) {
@@ -109,22 +113,53 @@ public class ModConfig {
         PACK_MODE = config.getString(
                 "PACK_MODE",
                 Configuration.CATEGORY_GENERAL,
-                "dregora",
+                "auto",
                 "Which pack this mod is running in. Recipes were authored against RLCraft Dregora;" +
                         " base RLCraft ships older versions of several mods with different registry" +
                         " names and less content, so some recipes need substituted materials there." +
-                        "\n\"dregora\" (default) - recipes exactly as authored. Use this for RLCraft Dregora." +
-                        "\n\"rlcraft\" - substitutes materials base RLCraft lacks (silver ingot for copper," +
-                        " dragon heart for hydra heart, sea serpent fang for hydra fang, iron hoe for iron" +
-                        " scythe, themed material for curseweave fabric), maps enchantment names onto" +
-                        " SoManyEnchantments 0.5.5's naming, drops recipes whose content does not exist," +
-                        " and adds Subject English / Subject Science recipes that only base RLCraft has." +
-                        "\nAllowed values: dregora, rlcraft" +
+                        "\n\"auto\" (default) - works this out on its own from which mod content is" +
+                        " actually installed, and logs what it found. Leave it here unless it guesses wrong." +
+                        "\n\"dregora\" - force recipes exactly as authored, skipping detection." +
+                        "\n\"rlcraft\" - force base-RLCraft mode, skipping detection. Substitutes" +
+                        " materials base RLCraft lacks (silver ingot for copper, dragon heart for hydra" +
+                        " heart, sea serpent fang for hydra fang, iron hoe for iron scythe, themed material" +
+                        " for curseweave fabric), maps enchantment names onto SoManyEnchantments 0.5.5's" +
+                        " naming, drops recipes whose content does not exist, and adds Subject English /" +
+                        " Subject Science recipes that only base RLCraft has." +
+                        "\nAllowed values: auto, dregora, rlcraft" +
                         "\n>> RESTART THE GAME after changing this - recipes only (re)register on launch. <<",
-                new String[]{"dregora", "rlcraft"}
+                new String[]{"auto", "dregora", "rlcraft"}
         ).toLowerCase(java.util.Locale.ROOT);
-        if (!PACK_MODE.equals("rlcraft")) {
-            PACK_MODE = "dregora";
+        if (!PACK_MODE.equals("rlcraft") && !PACK_MODE.equals("dregora")) {
+            PACK_MODE = "auto";
+        }
+
+        // One-time migration for configs written before auto-detection existed.
+        // Changing the default above does nothing to a .cfg that already exists on
+        // disk, so every install upgrading from 1.1.1 would stay pinned to whatever
+        // PACK_MODE was written back then. That is exactly the problem auto-detection
+        // was added to solve, so hand PACK_MODE back to "auto" once and record that
+        // we did it. Overwriting a correct manual value costs nothing, because
+        // detection arrives at the same answer. Anyone who sets it by hand afterwards
+        // keeps their choice, because this only ever fires once.
+        int configVersion = config.getInt(
+                "CONFIG_VERSION",
+                Configuration.CATEGORY_GENERAL,
+                0,
+                0,
+                1000,
+                "Internal bookkeeping for one-time config migrations. Leave this alone."
+        );
+        if (configVersion < PACK_MODE_AUTO_MIGRATION) {
+            if (!PACK_MODE.equals("auto")) {
+                RLCraftEnchantRecipes.LOGGER.info("Migrating PACK_MODE from \"" + PACK_MODE
+                        + "\" to \"auto\" (one time only). This version works the pack out on its"
+                        + " own; set PACK_MODE back by hand if you would rather force it.");
+                PACK_MODE = "auto";
+                config.get(Configuration.CATEGORY_GENERAL, "PACK_MODE", "auto").set("auto");
+            }
+            config.get(Configuration.CATEGORY_GENERAL, "CONFIG_VERSION", 0)
+                    .set(PACK_MODE_AUTO_MIGRATION);
         }
 
         // Same one-time-registration reasoning as DIFFICULTY_MODE above. Every recipe this mod

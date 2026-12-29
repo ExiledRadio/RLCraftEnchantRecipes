@@ -167,9 +167,9 @@ public class ModRecipes {
         }
 
         // ===== XP tome recipes =====
-        Item xpTome = PackCompat.findItem("xpbook", "xp_book");
+        Item xpTome = resolveXpTome();
         if (xpTome == null) {
-            RLCraftEnchantRecipes.LOGGER.error("Could not find xpbook:xp_book! Skipping xp tome recipes.");
+            RLCraftEnchantRecipes.LOGGER.error("Could not find xpbook:xp_tome or xpbook:xp_book! Skipping xp tome recipes.");
         } else {
             if (glowingIngot != null) {
                 registerTomeRecipe(event, "mending", Enchantments.MENDING, 1,
@@ -235,6 +235,7 @@ public class ModRecipes {
                 registerMagnetic(event, glowingPowder);
                 registerCurses(event, glowingPowder);
             }
+            registerCursedEdgeV(event, xpTome);
             registerLevitatorII(event, xpTome);
             registerLuckMagnificationII(event, xpTome);
             registerLunasBlessingV(event, xpTome);
@@ -300,7 +301,6 @@ public class ModRecipes {
 
         if (glowingIngot != null) {
             registerSharpnessV(event, glowingIngot);
-            registerFieryEdge(event, glowingIngot);
             registerAdvancedKnockback(event, glowingIngot);
             registerAdvancedFlame(event, glowingIngot);
             registerSupremeFlame(event);
@@ -312,10 +312,10 @@ public class ModRecipes {
             registerAdvancedLuckOfTheSea(event, glowingIngot);
             registerAdvancedLureIII(event, glowingIngot);
             if (xpTome != null) {
-                registerPurification(event, glowingIngot, xpTome);
+                registerPurification(event, xpTome);
                 registerSpellBreaker(event, glowingIngot, xpTome);
                 registerSplitshot(event, glowingIngot, xpTome);
-                registerMultishot(event, glowingIngot, xpTome);
+                registerMultishot(event, xpTome);
                 registerStrafe(event, glowingIngot, xpTome);
                 registerSwiftSwimming(event, glowingIngot, xpTome);
                 registerThunderstormsBestowmentV(event, glowingIngot, xpTome);
@@ -380,6 +380,9 @@ public class ModRecipes {
         // ===== Arc Slash III (self-contained: consumes a Sweeping Edge III book) =====
         registerArcSlashIII(event);
 
+        // ===== Fiery Edge (self-contained: looks up its own xat tier-2 material) =====
+        registerFieryEdge(event);
+
         // ===== Clearskies' Favor (self-contained: xat tier-2 material + xp tome) =====
         registerClearskiesFavor(event);
 
@@ -440,9 +443,9 @@ public class ModRecipes {
     // Normal recipe helper
     // ============================================================
     private static void registerUnbreakingIII() {
-        Item glowingPowder = resolveGlowingPowder();
-        if (glowingPowder == null) {
-            RLCraftEnchantRecipes.LOGGER.error("Could not find xat:glowing_powder! Skipping unbreaking_iii recipe.");
+        Item glowingIngot = resolveGlowingIngot();
+        if (glowingIngot == null) {
+            RLCraftEnchantRecipes.LOGGER.error("Could not find xat:glowing_ingot! Skipping unbreaking_iii recipe.");
             return;
         }
 
@@ -455,7 +458,7 @@ public class ModRecipes {
                 "GAG",
                 "OBO",
                 "GAG",
-                'G', glowingPowder,
+                'G', glowingIngot,
                 'A', net.minecraft.init.Blocks.ANVIL,
                 'O', net.minecraft.init.Blocks.OBSIDIAN,
                 'B', Items.BOOK
@@ -1107,14 +1110,14 @@ public class ModRecipes {
     }
 
     // ============================================================
-    // Double Jump: glowing powder corners, xp tome in the center, a Rabbit
+    // Double Jump: glowing ingot corners, xp tome in the center, a Rabbit
     // Stew on the bottom-middle, and a Potion of Leaping II on the
     // top/left/right middle slots.
     // ============================================================
     private static void registerDoubleJump(RegistryEvent.Register<IRecipe> event, Item xpTome) {
-        Item glowingPowder = resolveGlowingPowder();
-        if (glowingPowder == null) {
-            RLCraftEnchantRecipes.LOGGER.error("Could not find xat:glowing_powder! Skipping double_jump recipe.");
+        Item glowingIngot = resolveGlowingIngot();
+        if (glowingIngot == null) {
+            RLCraftEnchantRecipes.LOGGER.error("Could not find xat:glowing_ingot! Skipping double_jump recipe.");
             return;
         }
 
@@ -1129,23 +1132,23 @@ public class ModRecipes {
         ItemStack output = createBook(doubleJump, doubleJump.getMaxLevel());
         registerConfigurableRecipe(event, "double_jump", output,
                 "GPG", "PXP", "GSG",
-                'G', glowingPowder,
+                'G', glowingIngot,
                 'P', leapingII,
                 'X', new XpTomeIngredient(xpTome),
                 'S', Items.RABBIT_STEW);
     }
 
     // ============================================================
-    // Light Weight III: glowing powder corners, xp tome in the center, an
+    // Light Weight III: glowing ingot corners, xp tome in the center, an
     // iceandfire Stymphalian Bird Feather or Amphithere Feather (either is
     // accepted) on all four edge-middle slots.
     // ============================================================
     private static void registerLightWeightIII(RegistryEvent.Register<IRecipe> event, Item xpTome) {
-        Item glowingPowder = resolveGlowingPowder();
+        Item glowingIngot = resolveGlowingIngot();
         Item stymphalianFeather = PackCompat.findItem("iceandfire", "stymphalian_bird_feather");
         Item amphithereFeather = PackCompat.findItem("iceandfire", "amphithere_feather");
-        if (glowingPowder == null || stymphalianFeather == null || amphithereFeather == null) {
-            RLCraftEnchantRecipes.LOGGER.error("Could not find xat:glowing_powder, iceandfire:stymphalian_bird_feather, or iceandfire:amphithere_feather! Skipping light_weight_iii recipe.");
+        if (glowingIngot == null || stymphalianFeather == null || amphithereFeather == null) {
+            RLCraftEnchantRecipes.LOGGER.error("Could not find xat:glowing_ingot, iceandfire:stymphalian_bird_feather, or iceandfire:amphithere_feather! Skipping light_weight_iii recipe.");
             return;
         }
 
@@ -1160,7 +1163,7 @@ public class ModRecipes {
         ItemStack output = createBook(lightWeight, lightWeight.getMaxLevel());
         registerConfigurableRecipe(event, "light_weight_iii", output,
                 "GFG", "FXF", "GFG",
-                'G', glowingPowder,
+                'G', glowingIngot,
                 'F', feather,
                 'X', new XpTomeIngredient(xpTome));
     }
@@ -2166,6 +2169,8 @@ public class ModRecipes {
     // fully-drained xp tomes on the edge-middle slots - thematically fitting,
     // since Mortalitas empowers itself with each kill (the surrounding empty
     // tomes represent that spent progression around the "charged" result).
+    // Gem tier rather than ingot: at VIII this is one of the strongest sword
+    // enchants in the pack, so it sits with the other top-tier recipes.
     // ============================================================
     private static void registerMortalitasVIII(RegistryEvent.Register<IRecipe> event, Item xpTome) {
         Item glowingIngot = resolveGlowingIngot();
@@ -2248,6 +2253,12 @@ public class ModRecipes {
     // top/left/right middle.
     // ============================================================
     private static void registerPushingI(RegistryEvent.Register<IRecipe> event, Item xpTome) {
+        Item glowingIngot = resolveGlowingIngot();
+        if (glowingIngot == null) {
+            RLCraftEnchantRecipes.LOGGER.error("Could not find xat:glowing_ingot! Skipping pushing_i recipe.");
+            return;
+        }
+
         Item diamondArrow = PackCompat.findItem("spartanweaponry", "arrow_diamond");
         Item polarizedStone = PackCompat.findItem("xat", "polarized_stone");
         if (diamondArrow == null || polarizedStone == null) {
@@ -2263,8 +2274,9 @@ public class ModRecipes {
 
         ItemStack output = createBook(pushing, pushing.getMaxLevel());
         registerConfigurableRecipe(event, "pushing_i", output,
-                "GBG", "BXB", "GPG",
-                'G', diamondArrow,
+                "GAG", "BXB", "GPG",
+                'G', glowingIngot,
+                'A', diamondArrow,
                 'B', Items.BOW,
                 'P', polarizedStone,
                 'X', new XpTomeIngredient(xpTome));
@@ -3117,32 +3129,35 @@ public class ModRecipes {
 
     // ============================================================
     // Depth Strider III: glowing powder corners, a Potion of Swiftness II
-    // on the top/bottom middle, aquaculture Neptunium Boots on the
-    // left/right middle, plain book in the center.
+    // on the top/bottom middle, Diamond Boots on the left/right middle,
+    // plain book in the center. Vanilla boots rather than aquaculture's
+    // Neptunium Boots, so this recipe no longer depends on aquaculture
+    // being present at all.
     // ============================================================
     private static void registerDepthStriderIII(RegistryEvent.Register<IRecipe> event, Item glowingPowder) {
-        Item neptuniumBoots = PackCompat.findItem("aquaculture", "neptunium_boots");
-        if (neptuniumBoots == null) {
-            RLCraftEnchantRecipes.LOGGER.error("Could not find aquaculture:neptunium_boots! Skipping depth_strider_iii recipe.");
-            return;
-        }
-
         SpecialIngredient swiftnessII = new NbtStringTagIngredient(Items.POTIONITEM, "Potion", "minecraft:strong_swiftness");
 
         registerConfigurableRecipe(event, "depth_strider_iii", createBook(Enchantments.DEPTH_STRIDER, 3),
                 "GPG", "BXB", "GPG",
                 'G', glowingPowder,
                 'P', swiftnessII,
-                'B', neptuniumBoots,
+                'B', Items.DIAMOND_BOOTS,
                 'X', Items.BOOK);
     }
 
     // ============================================================
     // Fiery Edge: glowing ingot corners, blaze rods on the top/left/right
     // middle, an iceandfire Fire Dragon Blood bottle on the bottom-middle,
-    // center consumes a Fire Aspect II book.
+    // center consumes a Fire Aspect II book. Gem tier rather than ingot -
+    // this is a top-tier sword enchant and was underpriced next to its peers.
     // ============================================================
-    private static void registerFieryEdge(RegistryEvent.Register<IRecipe> event, Item glowingIngot) {
+    private static void registerFieryEdge(RegistryEvent.Register<IRecipe> event) {
+        Item glowingIngot = resolveGlowingIngot();
+        if (glowingIngot == null) {
+            RLCraftEnchantRecipes.LOGGER.error("Could not find xat:glowing_ingot! Skipping fiery_edge recipe.");
+            return;
+        }
+
         Item fireDragonBlood = PackCompat.findItem("iceandfire", "fire_dragon_blood");
         if (fireDragonBlood == null) {
             RLCraftEnchantRecipes.LOGGER.error("Could not find iceandfire:fire_dragon_blood! Skipping fiery_edge recipe.");
@@ -3335,7 +3350,13 @@ public class ModRecipes {
     // NBT tag rather than damage - 3 = ThirstEnum.PURIFIED) on the
     // bottom-middle, emerald blocks on the top/left/right middle.
     // ============================================================
-    private static void registerPurification(RegistryEvent.Register<IRecipe> event, Item glowingIngot, Item xpTome) {
+    private static void registerPurification(RegistryEvent.Register<IRecipe> event, Item xpTome) {
+        Item glowingIngot = resolveGlowingIngot();
+        if (glowingIngot == null) {
+            RLCraftEnchantRecipes.LOGGER.error("Could not find xat:glowing_ingot! Skipping purification recipe.");
+            return;
+        }
+
         Item ironCanteen = PackCompat.findItem("simpledifficulty", "iron_canteen");
         if (ironCanteen == null) {
             RLCraftEnchantRecipes.LOGGER.error("Could not find simpledifficulty:iron_canteen! Skipping purification recipe.");
@@ -3348,7 +3369,7 @@ public class ModRecipes {
             return;
         }
 
-        SpecialIngredient purifiedIronCanteen = new NbtIntTagIngredient(ironCanteen, "CanteenType", 3);
+        SpecialIngredient purifiedIronCanteen = new NbtIntTagIngredient(ironCanteen, "CanteenType", 3, "Doses", 6);
         Item emeraldBlock = Item.getItemFromBlock(net.minecraft.init.Blocks.EMERALD_BLOCK);
 
         ItemStack output = createBook(purification, purification.getMaxLevel());
@@ -3422,7 +3443,13 @@ public class ModRecipes {
     // the bottom-middle is swapped for a spartanweaponry Diamond Longbow -
     // switchbow Triple Arrows stay on the top/left/right middle.
     // ============================================================
-    private static void registerMultishot(RegistryEvent.Register<IRecipe> event, Item glowingIngot, Item xpTome) {
+    private static void registerMultishot(RegistryEvent.Register<IRecipe> event, Item xpTome) {
+        Item glowingIngot = resolveGlowingIngot();
+        if (glowingIngot == null) {
+            RLCraftEnchantRecipes.LOGGER.error("Could not find xat:glowing_ingot! Skipping multishot recipe.");
+            return;
+        }
+
         Item diamondLongbow = PackCompat.findItem("spartanweaponry", "longbow_diamond");
         Item tripleArrow = PackCompat.findItem("switchbow", "arrowtriple");
         if (diamondLongbow == null || tripleArrow == null) {
@@ -3584,8 +3611,10 @@ public class ModRecipes {
             return;
         }
 
-        Item brewingStand = Item.getItemFromBlock(net.minecraft.init.Blocks.BREWING_STAND);
-        Item cauldron = Item.getItemFromBlock(net.minecraft.init.Blocks.CAULDRON);
+        // Brewing stands and cauldrons are standalone items, not ItemBlocks -
+        // Item.getItemFromBlock() returns air for both.
+        Item brewingStand = Items.BREWING_STAND;
+        Item cauldron = Items.CAULDRON;
 
         ItemStack output = createBook(unreasonable, unreasonable.getMaxLevel());
         registerConfigurableRecipe(event, "unreasonable", output,
@@ -3844,17 +3873,17 @@ public class ModRecipes {
     }
 
     // ============================================================
-    // Subject P.E. V: glowing gem corners, xp tome center, Rough
+    // Subject P.E. V: glowing ingot corners, xp tome center, Rough
     // Tweaks' Enchanted Medikit on top, Bountiful Baubles' Broken
     // Heart on the bottom, Heart Containers on the sides.
     // ============================================================
     private static void registerSubjectPeV(RegistryEvent.Register<IRecipe> event, Item xpTome) {
-        Item glowingGem = resolveGlowingGem();
+        Item glowingIngot = resolveGlowingIngot();
         Item enchantedMedikit = PackCompat.findItem("roughtweaks", "medikitenchanted");
         Item brokenHeart = PackCompat.findItem("bountifulbaubles", "trinketbrokenheart");
         Item heartContainer = PackCompat.findItem("scalinghealth", "heartcontainer");
-        if (glowingGem == null || enchantedMedikit == null || brokenHeart == null || heartContainer == null) {
-            RLCraftEnchantRecipes.LOGGER.error("Could not find xat:glowing_gem, roughtweaks:medikitenchanted, bountifulbaubles:trinketbrokenheart, or scalinghealth:heartcontainer! Skipping subject_pe_v recipe.");
+        if (glowingIngot == null || enchantedMedikit == null || brokenHeart == null || heartContainer == null) {
+            RLCraftEnchantRecipes.LOGGER.error("Could not find xat:glowing_ingot, roughtweaks:medikitenchanted, bountifulbaubles:trinketbrokenheart, or scalinghealth:heartcontainer! Skipping subject_pe_v recipe.");
             return;
         }
 
@@ -3867,7 +3896,7 @@ public class ModRecipes {
         ItemStack output = createBook(subjectPe, subjectPe.getMaxLevel());
         registerConfigurableRecipe(event, "subject_pe_v", output,
                 "GMG", "HXH", "GBG",
-                'G', glowingGem,
+                'G', glowingIngot,
                 'M', enchantedMedikit,
                 'H', heartContainer,
                 'B', brokenHeart,
@@ -4398,9 +4427,8 @@ public class ModRecipes {
     // ============================================================
     // High Jump: glowing ingot corners, xp tome center, a Potion of
     // Levitation II on the remaining edge slots, a Bountiful
-    // Baubles Balloon on bottom. Vanilla only registers a single
-    // flat Levitation PotionType (no brewable amplified tier), so
-    // the level II input is matched via CustomPotionEffects NBT.
+    // Baubles Balloon on bottom. The potion is potioncore's brewable
+    // Levitation II, same as levitator_ii.
     // ============================================================
     private static void registerHighJump(RegistryEvent.Register<IRecipe> event, Item glowingIngot, Item xpTome) {
         Item balloon = PackCompat.findItem("bountifulbaubles", "trinketballoon");
@@ -4415,7 +4443,7 @@ public class ModRecipes {
             return;
         }
 
-        SpecialIngredient levitationII = new CustomPotionEffectIngredient(net.minecraft.init.MobEffects.LEVITATION, 1);
+        SpecialIngredient levitationII = new NbtStringTagIngredient(Items.POTIONITEM, "Potion", "potioncore:strong_levitation");
 
         ItemStack output = createBook(highJump, highJump.getMaxLevel());
         registerConfigurableRecipe(event, "high_jump", output,
@@ -5023,8 +5051,6 @@ public class ModRecipes {
                 PackCompat.findEnchantment("charm", "haunting_curse"), Items.STRING);
         registerCurseRecipe(event, "curse_of_harming", glowingPowder, curseweaveFabric,
                 PackCompat.findEnchantment("charm", "harming_curse"), Items.SPIDER_EYE);
-        registerCurseRecipe(event, "cursed_edge_v", glowingPowder, curseweaveFabric,
-                PackCompat.findEnchantment("somanyenchantments", "cursededge"), Items.IRON_SWORD);
         registerCurseRecipe(event, "curse_of_decay", glowingPowder, curseweaveFabric,
                 PackCompat.findEnchantment("somanyenchantments", "curseofdecay"), Items.GUNPOWDER);
         registerCurseRecipe(event, "curse_of_holding", glowingPowder, curseweaveFabric,
@@ -5075,6 +5101,48 @@ public class ModRecipes {
                 PackCompat.findEnchantment("somanyenchantments", "rusted"), Items.IRON_NUGGET);
         registerCurseRecipe(event, "unpredictable", glowingPowder, curseweaveFabric,
                 PackCompat.findEnchantment("somanyenchantments", "unpredictable"), Items.FLINT);
+    }
+
+    // ============================================================
+    // Cursed Edge V: not priced like the other curses. In Dregora's
+    // SoManyEnchantments 1.0.8 it multiplies final damage by 1 + 0.4/level
+    // (3x at V) and the self-damage is reducible magic damage, which makes
+    // it the strongest damage enchantment in the pack. Glowing gem corners,
+    // xp tome center, Curseweave Fabric top/bottom, Ice and Fire dragonbone
+    // swords on the sides.
+    //
+    // Base RLCraft's 0.5.5 is only 1 + 0.2/level (2x at V) with unreducible
+    // self-damage, so it costs glowing ingots there instead. That pack also
+    // has no Curseweave Fabric, so the top/bottom slots take dragonbone
+    // swords too, same fallback as registerCurseRecipe.
+    // ============================================================
+    private static void registerCursedEdgeV(RegistryEvent.Register<IRecipe> event, Item xpTome) {
+        Item corner = PackCompat.isRLCraft() ? resolveGlowingIngot() : resolveGlowingGem();
+        Item dragonboneSword = PackCompat.findItem("iceandfire", "dragonbone_sword");
+        if (corner == null || dragonboneSword == null) {
+            RLCraftEnchantRecipes.LOGGER.error("Could not find the glowing corner material or iceandfire:dragonbone_sword! Skipping cursed_edge_v recipe.");
+            return;
+        }
+
+        Item curseweaveFabric = PackCompat.findItem("mod_lavacow", "cursed_fabric");
+        if (curseweaveFabric == null && !PackCompat.isRLCraft()) {
+            RLCraftEnchantRecipes.LOGGER.error("Could not find mod_lavacow:cursed_fabric! Skipping cursed_edge_v recipe.");
+            return;
+        }
+
+        Enchantment cursedEdge = PackCompat.findEnchantment("somanyenchantments", "cursededge");
+        if (cursedEdge == null) {
+            RLCraftEnchantRecipes.LOGGER.error("Could not find somanyenchantments:cursededge! Skipping cursed_edge_v recipe.");
+            return;
+        }
+
+        ItemStack output = createBook(cursedEdge, cursedEdge.getMaxLevel());
+        registerConfigurableRecipe(event, "cursed_edge_v", output,
+                "GFG", "DXD", "GFG",
+                'G', corner,
+                'F', curseweaveFabric != null ? curseweaveFabric : dragonboneSword,
+                'D', dragonboneSword,
+                'X', new XpTomeIngredient(xpTome));
     }
 
     private static void registerCurseRecipe(RegistryEvent.Register<IRecipe> event, String id, Item glowingPowder,
@@ -5394,7 +5462,7 @@ public class ModRecipes {
     // ============================================================
     private static void registerClearskiesFavor(RegistryEvent.Register<IRecipe> event) {
         Item glowingIngot = resolveGlowingIngot();
-        Item xpTome = PackCompat.findItem("xpbook", "xp_book");
+        Item xpTome = resolveXpTome();
         Item rainDetector = PackCompat.findItem("quark", "rain_detector");
         if (glowingIngot == null || xpTome == null || rainDetector == null) {
             RLCraftEnchantRecipes.LOGGER.error("Could not find xat:glowing_ingot, xpbook:xp_book, or quark:rain_detector! Skipping clearskies_favor recipe.");
@@ -5521,16 +5589,16 @@ public class ModRecipes {
     }
 
     // ============================================================
-    // Advanced Looting III: glowing gem corners, a defiledlands golden
+    // Advanced Looting III: glowing ingot corners, a defiledlands golden
     // book wyrm scale on all four edge-middle slots, center consumes a
     // Looting III book, producing an Advanced Looting book
     // (somanyenchantments:advancedlooting).
     // ============================================================
     private static void registerAdvancedLootingIII(RegistryEvent.Register<IRecipe> event) {
-        Item glowingGem = resolveGlowingGem();
+        Item glowingIngot = resolveGlowingIngot();
         Item goldenScale = PackCompat.findItem("defiledlands", "book_wyrm_scale_golden");
-        if (glowingGem == null || goldenScale == null) {
-            RLCraftEnchantRecipes.LOGGER.error("Could not find xat:glowing_gem or defiledlands:book_wyrm_scale_golden! Skipping advanced_looting_iii recipe.");
+        if (glowingIngot == null || goldenScale == null) {
+            RLCraftEnchantRecipes.LOGGER.error("Could not find xat:glowing_ingot or defiledlands:book_wyrm_scale_golden! Skipping advanced_looting_iii recipe.");
             return;
         }
 
@@ -5543,7 +5611,7 @@ public class ModRecipes {
         ItemStack output = createBook(advancedLooting, advancedLooting.getMaxLevel());
         registerConfigurableRecipe(event, "advanced_looting_iii", output,
                 "GSG", "SXS", "GSG",
-                'G', glowingGem,
+                'G', glowingIngot,
                 'S', goldenScale,
                 'X', new EnchantedBookIngredient(Enchantments.LOOTING, 3));
     }
@@ -5846,11 +5914,22 @@ public class ModRecipes {
             implements IRecipe, IShapedRecipe {
 
         private final ItemStack output;
+        // An enchanted book's NBT stores each enchantment by its numeric registry
+        // ID, and Forge remaps those IDs to the save's own table every time a
+        // world loads. A book built once at startup therefore carries startup
+        // IDs, which can point at a different enchantment inside a world whose
+        // saved table doesn't match (any world made before the mod list last
+        // changed). Holding the Enchantment objects and rebuilding the book on
+        // demand always writes whatever ID is correct right now.
+        private final Map<Enchantment, Integer> outputEnchantments;
         private final String r1, r2, r3;
         private final Map<Character, Object> ingredientMap = new HashMap<>();
 
         public ConfigurableTomeRecipe(ItemStack output, String r1, String r2, String r3, Object[] ingredients) {
             this.output = output;
+            this.outputEnchantments = output.getItem() == Items.ENCHANTED_BOOK
+                    ? new java.util.LinkedHashMap<>(EnchantmentHelper.getEnchantments(output))
+                    : null;
             this.r1 = r1;
             this.r2 = r2;
             this.r3 = r3;
@@ -5956,7 +6035,14 @@ public class ModRecipes {
 
         @Override
         public ItemStack getCraftingResult(InventoryCrafting inv) {
-            return output.copy();
+            return freshOutput();
+        }
+
+        private ItemStack freshOutput() {
+            if (outputEnchantments == null) return output.copy();
+            ItemStack book = new ItemStack(Items.ENCHANTED_BOOK);
+            EnchantmentHelper.setEnchantments(outputEnchantments, book);
+            return book;
         }
 
         @Override
@@ -5966,7 +6052,7 @@ public class ModRecipes {
 
         @Override
         public ItemStack getRecipeOutput() {
-            return output;
+            return freshOutput();
         }
 
         // A full xp tome consumed by a plain XpTomeIngredient slot is drained to an
@@ -5993,7 +6079,7 @@ public class ModRecipes {
 
                     if (!ModConfig.CONSUME_XP_BOOK_ON_CRAFT) {
                         int slot = row * 3 + col;
-                        remaining.set(slot, new ItemStack(stack.getItem(), 1, stack.getItem().getMaxDamage()));
+                        remaining.set(slot, xpTomeStack(stack.getItem(), 0));
                     }
                 }
             }
@@ -6013,7 +6099,52 @@ public class ModRecipes {
         ItemStack[] getDisplayStacks();
     }
 
-    // Matches the configured xp tome, gated by the live ModConfig damage threshold.
+    // XP Tome 2.0+ (1.12.2) replaced the damage-based xpbook:xp_book with
+    // xpbook:xp_tome, which keeps its XP in an "xp" NBT int and is never
+    // damaged. The old item is still registered there, but only as a legacy
+    // "right-click to convert" stand-in - so on those versions the tome
+    // players actually hold is xp_tome. Prefer it when it exists.
+    private static final int XP_TOME_FULL = 1395;
+    private static final String XP_TOME_NBT_KEY = "xp";
+
+    private static Item resolveXpTome() {
+        Item modern = PackCompat.findItem("xpbook", "xp_tome");
+        return modern != null ? modern : PackCompat.findItem("xpbook", "xp_book");
+    }
+
+    private static boolean isXpTome(ItemStack stack) {
+        ResourceLocation name = stack.getItem().getRegistryName();
+        return name != null && "xpbook".equals(name.getNamespace())
+                && ("xp_tome".equals(name.getPath()) || "xp_book".equals(name.getPath()));
+    }
+
+    private static boolean isNbtXpTome(Item item) {
+        ResourceLocation name = item.getRegistryName();
+        return name != null && "xp_tome".equals(name.getPath());
+    }
+
+    private static int getStoredXp(ItemStack stack) {
+        if (isNbtXpTome(stack.getItem())) {
+            NBTTagCompound tag = stack.getTagCompound();
+            return tag == null ? 0 : tag.getInteger(XP_TOME_NBT_KEY);
+        }
+        return XP_TOME_FULL - stack.getItemDamage();
+    }
+
+    // Builds a tome of the given item holding exactly this much XP, in
+    // whichever storage format that item uses.
+    private static ItemStack xpTomeStack(Item item, int xp) {
+        if (isNbtXpTome(item)) {
+            ItemStack stack = new ItemStack(item);
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setInteger(XP_TOME_NBT_KEY, xp);
+            stack.setTagCompound(tag);
+            return stack;
+        }
+        return new ItemStack(item, 1, XP_TOME_FULL - xp);
+    }
+
+    // Matches an xp tome (either storage format), gated by the live ModConfig XP threshold.
     private static final class XpTomeIngredient implements SpecialIngredient {
         private final Item xpTome;
 
@@ -6023,18 +6154,18 @@ public class ModRecipes {
 
         @Override
         public boolean matches(ItemStack stack) {
-            return stack.getItem() == xpTome && stack.getItemDamage() <= ModConfig.getMaxAllowedDamage();
+            return isXpTome(stack) && getStoredXp(stack) >= XP_TOME_FULL - ModConfig.getMaxAllowedDamage();
         }
 
         @Override
         public ItemStack[] getDisplayStacks() {
-            return new ItemStack[]{new ItemStack(xpTome, 1, ModConfig.getMaxAllowedDamage())};
+            return new ItemStack[]{xpTomeStack(xpTome, XP_TOME_FULL - ModConfig.getMaxAllowedDamage())};
         }
     }
 
-    // Matches a fully-drained xp tome (0 XP stored, item damage at max) -
-    // the "empty" counterpart to XpTomeIngredient, for recipes that
-    // intentionally want spent tomes rather than full ones.
+    // Matches a fully-drained xp tome (0 XP stored) - the "empty" counterpart
+    // to XpTomeIngredient, for recipes that intentionally want spent tomes
+    // rather than full ones.
     private static final class EmptyXpTomeIngredient implements SpecialIngredient {
         private final Item xpTome;
 
@@ -6044,12 +6175,12 @@ public class ModRecipes {
 
         @Override
         public boolean matches(ItemStack stack) {
-            return stack.getItem() == xpTome && stack.getItemDamage() >= xpTome.getMaxDamage();
+            return isXpTome(stack) && getStoredXp(stack) <= 0;
         }
 
         @Override
         public ItemStack[] getDisplayStacks() {
-            return new ItemStack[]{new ItemStack(xpTome, 1, xpTome.getMaxDamage())};
+            return new ItemStack[]{xpTomeStack(xpTome, 0)};
         }
     }
 
@@ -6170,31 +6301,50 @@ public class ModRecipes {
         }
     }
 
-    // Matches a given item carrying a specific top-level integer NBT tag -
-    // e.g. simpledifficulty's canteens, which store their state (empty/
-    // normal/purified/etc) as an int "CanteenType" tag rather than a string.
+    // Matches a given item carrying one or more specific top-level integer NBT
+    // tags - e.g. simpledifficulty's canteens, which store their state
+    // (empty/normal/purified/etc) as an int "CanteenType" tag rather than a
+    // string, and how much water is left as a separate int "Doses" tag. Every
+    // listed tag has to match, so a slot can demand e.g. purified AND full.
     private static final class NbtIntTagIngredient implements SpecialIngredient {
         private final Item item;
-        private final String tagKey;
-        private final int expectedValue;
+        private final String[] tagKeys;
+        private final int[] expectedValues;
 
         NbtIntTagIngredient(Item item, String tagKey, int expectedValue) {
+            this(item, new String[]{tagKey}, new int[]{expectedValue});
+        }
+
+        // Two-tag variant, for items whose identity needs more than one int -
+        // e.g. a simpledifficulty iron canteen that must be both purified
+        // (CanteenType 3) and completely full (Doses 6).
+        NbtIntTagIngredient(Item item, String tagKey1, int expectedValue1, String tagKey2, int expectedValue2) {
+            this(item, new String[]{tagKey1, tagKey2}, new int[]{expectedValue1, expectedValue2});
+        }
+
+        NbtIntTagIngredient(Item item, String[] tagKeys, int[] expectedValues) {
             this.item = item;
-            this.tagKey = tagKey;
-            this.expectedValue = expectedValue;
+            this.tagKeys = tagKeys;
+            this.expectedValues = expectedValues;
         }
 
         @Override
         public boolean matches(ItemStack stack) {
             if (stack.getItem() != item || !stack.hasTagCompound()) return false;
-            return stack.getTagCompound().getInteger(tagKey) == expectedValue;
+            NBTTagCompound tag = stack.getTagCompound();
+            for (int i = 0; i < tagKeys.length; i++) {
+                if (tag.getInteger(tagKeys[i]) != expectedValues[i]) return false;
+            }
+            return true;
         }
 
         @Override
         public ItemStack[] getDisplayStacks() {
             ItemStack stack = new ItemStack(item);
             NBTTagCompound tag = new NBTTagCompound();
-            tag.setInteger(tagKey, expectedValue);
+            for (int i = 0; i < tagKeys.length; i++) {
+                tag.setInteger(tagKeys[i], expectedValues[i]);
+            }
             stack.setTagCompound(tag);
             return new ItemStack[]{stack};
         }

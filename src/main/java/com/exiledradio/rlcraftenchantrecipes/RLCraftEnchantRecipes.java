@@ -27,7 +27,7 @@ public class RLCraftEnchantRecipes {
     public void preInit(FMLPreInitializationEvent event) {
         LOGGER.info("RLCraft Enchantment Recipes is loading (Pre-Initialization)");
         ModConfig.init(event.getSuggestedConfigurationFile());
-        ModRecipes.preInit();   // ← add this
+        ModRecipes.preInit();
     }
 
     @EventHandler

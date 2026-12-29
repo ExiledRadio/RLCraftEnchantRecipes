@@ -31,8 +31,145 @@ public final class PackCompat {
     private PackCompat() {
     }
 
+    // Resolved once on first use and cached. Detection reads the item and
+    // enchantment registries, so it can only run after those are populated -
+    // which is guaranteed here, because the first caller is always recipe
+    // registration.
+    private static String resolvedMode;
+
     public static boolean isRLCraft() {
-        return "rlcraft".equals(ModConfig.PACK_MODE);
+        return "rlcraft".equals(resolvedMode());
+    }
+
+    /**
+     * The pack mode actually in effect: either what PACK_MODE was set to, or the
+     * result of {@link #detectPackMode()} when it is left on "auto".
+     */
+    public static String resolvedMode() {
+        if (resolvedMode == null) {
+            String configured = ModConfig.PACK_MODE == null
+                    ? "auto"
+                    : ModConfig.PACK_MODE.trim().toLowerCase(Locale.ROOT);
+
+            if ("dregora".equals(configured) || "rlcraft".equals(configured)) {
+                resolvedMode = configured;
+                RLCraftEnchantRecipes.LOGGER.info(
+                        "PACK_MODE=" + configured + " (set by hand in the config, detection skipped)");
+            } else {
+                resolvedMode = detectPackMode();
+            }
+        }
+        return resolvedMode;
+    }
+
+    // ============================================================
+    // Automatic pack detection
+    //
+    // Players kept leaving PACK_MODE on the wrong value and then reporting
+    // missing recipes, so "auto" is now the default and this works it out from
+    // what is actually installed.
+    //
+    // The signal is SoManyEnchantments. Dregora ships 1.0.8, which registers
+    // everything in lowercase ("arcslash"); base RLCraft ships 0.5.5, where a
+    // number of enchantments have genuinely different registry names
+    // ("Swiper"). Each pair below exists in exactly one of the two versions, so
+    // whichever side scores higher is the pack we are in. 1.0.8's legacy remap
+    // table only feeds Forge's missing-mapping event and never puts the old
+    // names back into the live registry, so these stay mutually exclusive.
+    //
+    // Lookups are case-insensitive, so a re-casing in some future version
+    // cannot quietly flip the result. Every pair is a different word rather
+    // than the same word cased differently, for the same reason.
+    // ============================================================
+    private static final String[][] SME_PROBES = {
+            // { Dregora 1.0.8 name, base RLCraft 0.5.5 name }
+            {"arcslash", "Swiper"},
+            {"jaggedrake", "ScytheDamage"},
+            {"moisturized", "WellTilled"},
+            {"unreasonable", "Frenzy"},
+            {"solsblessing", "Sunshine"},
+            {"plowing", "TillingPower"},
+            {"advancedefficiency", "AdvancedEfficency"},
+            {"swiftswimming", "UnderwaterStrider"},
+            {"lunasblessing", "Moonlight"},
+            {"reinforcedsharpness", "sharperedge"},
+    };
+
+    // Content that only exists in the versions Dregora ships. Presence counts
+    // towards Dregora; absence is deliberately not counted against it, because
+    // a missing item can just mean the player removed that mod.
+    private static final String[] DREGORA_ONLY_ITEMS = {
+            "iceandfire:hydra_heart",       // Ice and Fire 1.7.1 predates hydras
+            "iceandfire:copper_ingot",      // 1.7.1 has no copper at all
+            "spartanweaponry:scythe_iron",  // Spartan Weaponry 1.5.3 predates scythes
+    };
+
+    /**
+     * Works out which pack is installed by looking at registry contents.
+     * Falls back to "dregora" if nothing conclusive turns up.
+     */
+    public static String detectPackMode() {
+        int dregora = 0;
+        int rlcraft = 0;
+        StringBuilder evidence = new StringBuilder();
+
+        for (String[] probe : SME_PROBES) {
+            if (enchantExists("somanyenchantments", probe[0])) {
+                dregora++;
+                append(evidence, probe[0] + "=dregora");
+            } else if (enchantExists("somanyenchantments", probe[1])) {
+                rlcraft++;
+                append(evidence, probe[1] + "=rlcraft");
+            }
+        }
+
+        for (String id : DREGORA_ONLY_ITEMS) {
+            if (itemExists(id)) {
+                dregora++;
+                append(evidence, id + "=dregora");
+            }
+        }
+
+        String result;
+        if (rlcraft > dregora) {
+            result = "rlcraft";
+        } else if (dregora > rlcraft) {
+            result = "dregora";
+        } else {
+            // Nothing matched either way - most likely SoManyEnchantments is not
+            // installed at all. Dregora is the authored default, and recipes that
+            // cannot find their content skip themselves anyway.
+            result = "dregora";
+            RLCraftEnchantRecipes.LOGGER.warn(
+                    "PACK_MODE=auto could not tell which pack this is (dregora " + dregora
+                            + " vs rlcraft " + rlcraft + "). Falling back to \"dregora\". If recipes are"
+                            + " missing, set PACK_MODE by hand in config/rlcraftenchantrecipes.cfg.");
+            return result;
+        }
+
+        RLCraftEnchantRecipes.LOGGER.info("PACK_MODE=auto detected \"" + result + "\" (dregora "
+                + dregora + " vs rlcraft " + rlcraft + "). Matched: " + evidence);
+        return result;
+    }
+
+    private static void append(StringBuilder sb, String item) {
+        if (sb.length() > 0) {
+            sb.append(", ");
+        }
+        sb.append(item);
+    }
+
+    // Case-insensitive existence checks, so detection does not depend on the
+    // exact casing either version happens to use.
+    private static boolean enchantExists(String modid, String name) {
+        if (Enchantment.REGISTRY.getObject(new ResourceLocation(modid, name)) != null) {
+            return true;
+        }
+        return enchantIndex().containsKey((modid + ":" + name).toLowerCase(Locale.ROOT));
+    }
+
+    private static boolean itemExists(String id) {
+        return itemIndex().containsKey(id.toLowerCase(Locale.ROOT));
     }
 
     // ============================================================

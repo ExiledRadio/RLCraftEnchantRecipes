@@ -45,6 +45,21 @@ minecraft {
 
 processResources {
 
+	// The expand() values below come from gradle.properties, not from the
+	// resource files themselves, so Gradle can't see them as inputs on its own
+	// — bumping mod_version left this task UP-TO-DATE and shipped a jar whose
+	// filename said the new version while its mcmod.info still said the old
+	// one. Declaring them makes a version bump actually invalidate the task.
+	inputs.property 'version', project.version
+	inputs.property 'mod_id', mod_id
+	inputs.property 'mod_name', mod_name
+	inputs.property 'mod_author', mod_author
+	inputs.property 'mod_description', mod_description
+	inputs.property 'mod_credits', mod_credits
+	inputs.property 'mod_url', mod_url
+	inputs.property 'mc_version', mc_version
+	inputs.property 'mod_version', mod_version
+
     from(sourceSets.main.resources.srcDirs) {
         include 'mcmod.info'
         expand 'version': project.version,
@@ -97,4 +112,7 @@ task deployToInstance(type: Copy) {
 }
 
 deployToInstance.dependsOn reobfJar
+// reobfJar rewrites the jar in place, so Gradle can think it is up to date after a
+// runServer/runClient rebuilt the jar with MCP names - and ship a jar that crashes real instances.
+reobfJar.outputs.upToDateWhen { false }
 build.finalizedBy deployToInstance
